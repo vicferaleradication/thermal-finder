@@ -131,6 +131,9 @@ body.trayon main{padding-bottom:120px}
 .stat strong{white-space:normal;display:block;line-height:1.2}
 .vlist button.vbtn{min-height:0;min-width:0;display:inline-flex;align-items:center;margin-top:6px;font-size:11px;font-weight:600;font-family:inherit;line-height:1.3;color:#fff;background:#d71920;border:0;border-radius:99px;padding:3px 10px;cursor:pointer}
 .vonly{display:inline-block;vertical-align:middle;font-size:12px;font-weight:600;color:#fff;background:#111;border-radius:99px;padding:2px 9px;margin-left:6px}
+.stk{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;font-size:12px;font-weight:600;margin:-4px 0 2px}
+.stk i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.stk.in{color:#1a7f37}.stk.mid{color:#b54708}.stk.out{color:#b42318}
 .vuse{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;font-size:11px;font-weight:600;color:#fff;background:#111;border-radius:99px;padding:2px 8px 2px 3px;margin-top:-6px}
 .vuse img{width:14px;height:14px;border-radius:50%;background:#d71920;padding:1px;object-fit:contain}
 .draft{display:block;font-size:12px;color:#ff8a8a;margin-top:6px}
@@ -166,6 +169,8 @@ const TN={R:"Rimfire",C:"Centrefire",S:"Shotgun",A:"Air rifle"};
 const PC={C:"S",R:"M",S:"B",A:"N"};
 const VFEU=new Set(["adi-223-rem-55gr-blitzking-20-pack","world-class-adi-223-rem-55gr-blitzking-900-rounds","fx-premium-pellets-diabolo-jumbo-exact-heavy-22-18-13gr-500-pcs","fx-premium-pellets-diabolo-jumbo-exact-22-15-9gr-500-pcs","eley-22lr-subsonic-38gr-hp-1040fps-50pk","hornady-17-hmr-17-gr-v-max","hornady-300-blackout-110-gr-v-max-hornady-black","hornady-300-blackout-190-gr-sub-x-20-pack","fiocchi-223-rem-55gr-vmax-50pk-55gr-polymer-tip-epn","hornady-ammo-204-ruger-40gr-v-max","hornady-308-win-150-gr-sp-aw","hornady-308-win-165gr-interlock-aw"]);
 const vu=i=>VFEU.has(i.h)||(i.h=="zan-22-air-rifle-slugs"&&(i.w==25.5||i.w==28)&&i.n.includes(".218"));
+/*STOCK*/const STOCK={"hornady-17-hmr-17-gr-v-max":48,"fiocchi-223-rem-55gr-vmax-50pk-55gr-polymer-tip-epn":122,"hornady-ammo-204-ruger-40gr-v-max":30,"hornady-308-win-150-gr-sp-aw":17,"fx-premium-pellets-diabolo-jumbo-exact-22-15-9gr-500-pcs":2,"adi-223-rem-55gr-blitzking-20-pack":0,"world-class-adi-223-rem-55gr-blitzking-900-rounds":0,"fx-premium-pellets-diabolo-jumbo-exact-heavy-22-18-13gr-500-pcs":0,"eley-22lr-subsonic-38gr-hp-1040fps-50pk":0,"hornady-300-blackout-110-gr-v-max-hornady-black":0,"hornady-300-blackout-190-gr-sub-x-20-pack":0,"hornady-308-win-165gr-interlock-aw":0};/*ENDSTOCK*/
+const stk=i=>{const n=STOCK[i.h];if(n!=null&&i.h!=="zan-22-air-rifle-slugs"){return n>0?`<div class="stk in"><i></i>${n} in stock at Pakenham</div>`:`<div class="stk mid"><i></i>None in store${i.s?" · can be ordered":""}</div>`}return i.s?`<div class="stk in"><i></i>Available</div>`:`<div class="stk out"><i></i>Out of stock</div>`};
 const LOGO=document.querySelector(".head .logo").src;
 const items=A.map(r=>Object.assign({},r,{ppr:r.p/r.q}));
 const url=i=>"https://huntthenight.com.au/products/"+encodeURIComponent(i.h);
@@ -218,13 +223,14 @@ function render(still){
   $("list").innerHTML=r.length?shown.map(i=>`<article class="card${sel.includes(i.n)?' sel':''}">
     <div class="top"><div class="model">${esc(i.n)}</div><span class="pills"><span class="pill ${PC[i.c]}">${TN[i.c]}</span></span></div>
     ${vu(i)?`<div class="vuse"><img src="${LOGO}" alt="">VFE uses this</div>`:""}
+    ${stk(i)}
     <div class="stats">
       <div class="stat"><span>${i.c==="S"?"Gauge":"Calibre"}</span><strong>${esc(i.k)}</strong></div>
       <div class="stat"><span>${i.c==="S"?"Load":"Bullet"}</span><strong>${i.w!=null?wt(i):'<span class="na">Not stated</span>'}${i.c==="S"&&i.sh?` <small>#${esc(i.sh)}</small>`:""}</strong></div>
       <div class="stat"><span>Per round</span><strong class="price">${cents(i.ppr)}</strong></div>
     </div>
     <div class="sub2">${esc(i.t)}${i.v?` · ${i.v} fps`:""}${i.sub?" · Subsonic":""}</div>
-    <div class="foot"><span>${money(i.p)} for ${i.q}${i.qa?"*":""}${i.s?"":' · <span class="oos">Out of stock</span>'}</span><span style="display:flex;gap:12px;align-items:center"><a href="${esc(url(i))}" target="_blank" rel="noopener" data-m="${esc(i.n)}">View</a><button type="button" class="cmpbtn" data-m="${esc(i.n)}" aria-pressed="${sel.includes(i.n)}" ${!sel.includes(i.n)&&sel.length>=3?'disabled':''}>${sel.includes(i.n)?'Added':'Compare'}</button></span></div>
+    <div class="foot"><span>${money(i.p)} for ${i.q}${i.qa?"*":""}</span><span style="display:flex;gap:12px;align-items:center"><a href="${esc(url(i))}" target="_blank" rel="noopener" data-m="${esc(i.n)}">View</a><button type="button" class="cmpbtn" data-m="${esc(i.n)}" aria-pressed="${sel.includes(i.n)}" ${!sel.includes(i.n)&&sel.length>=3?'disabled':''}>${sel.includes(i.n)?'Added':'Compare'}</button></span></div>
   </article>`).join("")+(r.length>LIMIT?`<div class="more"><button type="button" id="moreBtn">Show ${Math.min(60,r.length-LIMIT)} more (${r.length-LIMIT} left)</button></div>`:""):`<div class="empty">Nothing matches those filters. Try fewer ticks or clear the search.</div>`;
 }
 let LIMIT=60;
@@ -247,7 +253,7 @@ const ROWS=[
   ["Box size",i=>i.q+" rounds"+(i.qa?"*":"")],
   ["Price (box)",i=>money(i.p)],
   ["Price per round",i=>cents(i.ppr),i=>Math.round(i.ppr*100),"min"],
-  ["Availability",i=>i.s?"In stock":"Out of stock"],
+  ["Availability",i=>{const n=STOCK[i.h];return n!=null?(n>0?n+" in stock at Pakenham":"None in store"+(i.s?", can be ordered":"")):(i.s?"Available":"Out of stock")}],
   ["Brand",i=>i.b],
   ["Used by VFE",i=>vu(i)?"Yes":"No"]
 ];
