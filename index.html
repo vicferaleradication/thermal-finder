@@ -188,7 +188,16 @@ const brands=[...new Set(items.map(i=>i.b))].sort();
 let bset=new Set();
 $("fBrandList").innerHTML=brands.map(b=>`<label class="msitem"><input type="checkbox" value="${esc(b)}"> ${esc(b)} <span class="msn">${items.filter(i=>i.b===b).length}</span></label>`).join("");
 function brandLabel(){const n=bset.size;$("fBrandBtn").textContent=!n?"All brands":n<=2?[...bset].join(", "):`${n} brands`;$("fBrandList").querySelectorAll("input").forEach(c=>c.checked=bset.has(c.value))}
-const ids=["fTech","fOz","fType","fSensor","fMag","fPrice","fLrf","fSort"];
+const ids=["fTech","fOz","fLrf","fSort"];
+const MK=["fType","fSensor","fMag","fPrice"],MS={},MSL={fType:["All types","types"],fSensor:["Any sensor","sensors"],fMag:["Any magnification","ranges"],fPrice:["Any price","price ranges"]};
+MK.forEach(k=>{const sel=$(k),wrap=sel.parentNode,lab=wrap.querySelector("label").textContent,opts=[...sel.options].filter(o=>o.value);MS[k]=new Set();
+  wrap.className="ms";wrap.innerHTML=`<label id="${k}L">${esc(lab)}</label><button type="button" id="${k}Btn" class="msbtn" aria-expanded="false" aria-haspopup="true" aria-labelledby="${k}L ${k}Btn">${MSL[k][0]}</button><div id="${k}Panel" class="mspanel" role="group" aria-label="${esc(lab)}" hidden><div id="${k}List" class="mslist">${opts.map(o=>`<label class="msitem"><input type="checkbox" value="${esc(o.value)}"> ${esc(o.textContent)}</label>`).join("")}</div><div class="msacts"><button type="button" data-msclear="${k}">Clear</button><button type="button" class="go" data-msdone="${k}">Done</button></div></div>`});
+function msLabel(k){const S=MS[k],n=S.size,names=[...$(k+"List").querySelectorAll("input")].filter(c=>S.has(c.value)).map(c=>c.parentNode.textContent.trim().replace(/ \(.*\)$/,""));$(k+"Btn").textContent=!n?MSL[k][0]:n<=2?names.join(", "):`${n} ${MSL[k][1]}`;$(k+"List").querySelectorAll("input").forEach(c=>c.checked=S.has(c.value))}
+const MP={fType:(i,v)=>v==="ST"?i.st==="Tube":v==="SC"?i.st==="Compact":i.t===v,
+  fSensor:(i,v)=>v==="nv"?i.tech==="N":i.tech==="T"&&String(sensorKey(i))===v,
+  fMag:(i,v)=>v==="na"?i.g==null:inRange(i.g,v),
+  fPrice:(i,v)=>inRange(i.p,v)};
+const msOk=i=>MK.every(k=>!MS[k].size||[...MS[k]].some(v=>MP[k](i,v)));
 const money=n=>"$"+n.toLocaleString("en-AU",{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 const LOGO=document.querySelector(".head .logo").src;
 const vpick=g=>g==null?"":[g>=1&&g<=3?"~150 m":"",g>=3?"150 – 250 m":""].filter(Boolean).join(" and ");
@@ -197,15 +206,12 @@ const sensorKey=i=>i.w===400?384:i.w;
 function render(still){
   $("list").classList.toggle("still",!!still);
   const f=Object.fromEntries(ids.map(k=>[k,$(k).value]));
-  try{localStorage.setItem("htnFilters",JSON.stringify(f));localStorage.setItem("htnBrands",JSON.stringify([...bset]))}catch(e){}
+  try{localStorage.setItem("htnFilters",JSON.stringify(f));localStorage.setItem("htnBrands",JSON.stringify([...bset]));localStorage.setItem("htnMulti",JSON.stringify(Object.fromEntries(MK.map(k=>[k,[...MS[k]]]))))}catch(e){}
   let r=items.filter(i=>
-    (!f.fType||(f.fType==="ST"?i.st==="Tube":f.fType==="SC"?i.st==="Compact":i.t===f.fType))&&
     (!f.fTech||i.tech===f.fTech)&&
     (!f.fOz||(f.fOz==="1")===!!i.oz)&&
-    (!f.fSensor||(f.fSensor==="nv"?i.tech==="N":i.tech==="T"&&String(sensorKey(i))===f.fSensor))&&
-    (!f.fMag||(f.fMag==="na"?i.g==null:inRange(i.g,f.fMag)))&&
-    (!f.fPrice||inRange(i.p,f.fPrice))&&
     (!f.fLrf||String(i.l)===f.fLrf)&&
+    msOk(i)&&
     (!bset.size||bset.has(i.b)));
   const nz=(v,d)=>v==null?d:v;
   const s={pa:(a,b)=>nz(a.p,1e9)-nz(b.p,1e9),pd:(a,b)=>nz(b.p,-1)-nz(a.p,-1),sd:(a,b)=>b.w*b.h-a.w*a.h||nz(a.p,1e9)-nz(b.p,1e9),ma:(a,b)=>nz(a.g,99)-nz(b.g,99),md:(a,b)=>nz(b.g,-1)-nz(a.g,-1)}[f.fSort];
@@ -373,7 +379,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCmp()});
 $("cmp").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;sel=sel.filter(x=>x!==b.dataset.rm);saveSel();render(1);tray();if(sel.length<2)closeCmp();else openCmp();});
 try{const s=JSON.parse(localStorage.getItem("htnFilters")||"{}");ids.forEach(k=>{if(s[k]!=null&&[...$(k).options].some(o=>o.value===s[k]))$(k).value=s[k]})}catch(e){}
 ids.forEach(k=>$(k).addEventListener("change",render));
-$("reset").addEventListener("click",()=>{ids.forEach(k=>$(k).selectedIndex=0);bset.clear();brandLabel();render()});
+$("reset").addEventListener("click",()=>{ids.forEach(k=>$(k).selectedIndex=0);bset.clear();brandLabel();MK.forEach(k=>{MS[k].clear();msLabel(k)});render()});
 try{JSON.parse(localStorage.getItem("htnBrands")||"[]").forEach(b=>{if(brands.includes(b))bset.add(b)})}catch(e){}
 brandLabel();
 const bp=$("fBrandPanel"),bb=$("fBrandBtn");
@@ -385,6 +391,16 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")openB(false)});
 $("fBrandList").addEventListener("change",e=>{const c=e.target;if(c.checked)bset.add(c.value);else bset.delete(c.value);brandLabel();render(1)});
 $("fBrandClear").addEventListener("click",()=>{bset.clear();brandLabel();render(1)});
 $("fBrandDone").addEventListener("click",()=>openB(false));
+try{const m=JSON.parse(localStorage.getItem("htnMulti")||"{}"),old=JSON.parse(localStorage.getItem("htnFilters")||"{}");MK.forEach(k=>{const ok=new Set([...$(k+"List").querySelectorAll("input")].map(c=>c.value));(m[k]||(old[k]?[old[k]]:[])).forEach(v=>{if(ok.has(v))MS[k].add(v)})})}catch(e){}
+const msOpen=(k,o)=>{$(k+"Panel").hidden=!o;$(k+"Btn").setAttribute("aria-expanded",o)};
+const closeAll=except=>{MK.forEach(k=>{if(k!==except)msOpen(k,false)});if(except!=="b")openB(false)};
+MK.forEach(k=>{msLabel(k);
+  $(k+"Btn").addEventListener("click",e=>{e.stopPropagation();const o=$(k+"Panel").hidden;closeAll(k);msOpen(k,o)});
+  $(k+"Panel").addEventListener("click",e=>{e.stopPropagation();if(e.target.dataset.msclear){MS[k].clear();msLabel(k);render(1)}if(e.target.dataset.msdone)msOpen(k,false)});
+  $(k+"List").addEventListener("change",e=>{const c=e.target;if(c.checked)MS[k].add(c.value);else MS[k].delete(c.value);msLabel(k);render(1)})});
+bb.addEventListener("click",()=>MK.forEach(k=>msOpen(k,false)));
+document.addEventListener("click",()=>closeAll());
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
 render();tray();
 }
 </script>
