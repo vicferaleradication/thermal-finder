@@ -119,6 +119,7 @@ body.trayon main{padding-bottom:120px}
 .note{font-size:13px;color:var(--mute);margin-top:22px}
 @media(prefers-reduced-motion:no-preference){.grid:not(.still) .card{animation:in .25s ease both}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
 </style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="a6cc92a4-a62e-480e-9d7f-c37925d42b52"></script>
 </head>
 <body>
 <header class="band"><div class="wrap">
@@ -226,7 +227,7 @@ function render(still){
       <div class="stat"><span>Base mag</span><strong>${i.g!=null?i.g+"x":'<span class="na">Not stated</span>'}</strong></div>
       <div class="stat"><span>Price</span><strong class="price">${i.p!=null?money(i.p):'<span class="na">See site</span>'}</strong></div>
     </div>
-    <div class="foot"><span>${i.l?"With LRF":"No LRF"}${i.oz?" · Ocular zoom":""}</span><span style="display:flex;gap:12px;align-items:center"><a href="${esc(url(i))}" target="_blank" rel="noopener">View</a><button type="button" class="cmpbtn" data-m="${esc(i.m)}" aria-pressed="${sel.includes(i.m)}" ${!sel.includes(i.m)&&sel.length>=3?'disabled':''}>${sel.includes(i.m)?'Added':'Compare'}</button></span></div>
+    <div class="foot"><span>${i.l?"With LRF":"No LRF"}${i.oz?" · Ocular zoom":""}</span><span style="display:flex;gap:12px;align-items:center"><a href="${esc(url(i))}" target="_blank" rel="noopener" data-m="${esc(i.m)}">View</a><button type="button" class="cmpbtn" data-m="${esc(i.m)}" aria-pressed="${sel.includes(i.m)}" ${!sel.includes(i.m)&&sel.length>=3?'disabled':''}>${sel.includes(i.m)?'Added':'Compare'}</button></span></div>
   </article>`).join(""):`<div class="empty">Nothing matches those filters. Try widening the price or magnification.</div>`;
 }
 
@@ -268,7 +269,7 @@ function openCmp(){
   const n=L.length,g=`grid-template-columns:repeat(${n},minmax(0,1fr))`;
   const nd='<span class="nd">Not listed</span>';
 
-  let h=`<div class="cols" style="${g}">${L.map(i=>`<div class="ch"><span class="pill ${i.t}" style="align-self:flex-start">${i.st||TN[i.t]}</span><div class="model">${esc(i.m)}</div><div class="acts"><a href="${esc(url(i))}" target="_blank" rel="noopener">View</a><button type="button" data-rm="${esc(i.m)}" aria-label="Remove ${esc(i.m)}" title="Remove">✕</button></div></div>`).join("")}</div>`;
+  let h=`<div class="cols" style="${g}">${L.map(i=>`<div class="ch"><span class="pill ${i.t}" style="align-self:flex-start">${i.st||TN[i.t]}</span><div class="model">${esc(i.m)}</div><div class="acts"><a href="${esc(url(i))}" target="_blank" rel="noopener" data-m="${esc(i.m)}">View</a><button type="button" data-rm="${esc(i.m)}" aria-label="Remove ${esc(i.m)}" title="Remove">✕</button></div></div>`).join("")}</div>`;
   h+=`<p class="key">Green tick marks the best figure where it can be compared.</p>`;
   for(const r of cmpData(L)){
     h+=`<div class="row"><div class="lab">${r.lab}</div><div class="cols" style="${g}">${r.cells.map(c=>`<div class="${c.b?'best':''}">${c.t?esc(c.t)+(c.x?'<sup class="mf">†</sup>':''):nd}</div>`).join("")}</div></div>`;
@@ -404,6 +405,13 @@ document.addEventListener("click",()=>closeAll());
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
 render();tray();
 }
+</script>
+<script>
+(function(){function tr(n,d){try{if(window.umami)umami.track(n,d)}catch(e){}}
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-m]");if(a){tr("View on Hunt the Night",{model:a.dataset.m});return}
+if(e.target.closest&&e.target.closest("#trayGo"))tr("Compare",{models:(document.getElementById("trayGo").textContent.match(/\d+/)||[""])[0]});
+if(e.target.closest&&e.target.closest("#pdfBtn"))tr("Download PDF");
+if(e.target.closest&&e.target.closest(".vlist summary"))tr("Open VFE Tips");},true);})();
 </script>
 </body>
 </html>
